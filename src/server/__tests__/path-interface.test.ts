@@ -144,8 +144,10 @@ describe('single-team path exploration', () => {
   });
   test('GetProjectFilePath', () => {
     const filePath = GetProjectFilePath('abc', 'TeamCode', 'filename.java');
-    expect(filePath).toEqual(
-      'abc/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/filename.java',
+    expect(path.normalize(filePath)).toEqual(
+      path.normalize(
+        'abc/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/filename.java',
+      ),
     );
   });
 });
