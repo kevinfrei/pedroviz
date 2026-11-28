@@ -3,9 +3,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import * as path from 'node:path';
 
-import { Team } from 'src/ipcTypes';
-
 import { chkNamedValues } from '../../dataTypes';
+import { Team } from '../../ipcTypes';
 import {
   FindRelativeRepoRoot,
   GetGlobalDirname,
