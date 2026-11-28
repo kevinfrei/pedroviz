@@ -40,6 +40,9 @@ describe('Multi-bot web interfaces', () => {
     process.chdir(originalCwd);
   });
   test('Field Image support', async () => {
+    const currentPath = getTestRepoPath();
+    const repoRoot = await FindRelativeRepoRoot(currentPath);
+    expect(repoRoot).toBeDefined();
     const hasImage = await HasFieldImage();
     expect(hasImage.ok).toBeTrue();
     expect(hasImage.status).toEqual(200);
