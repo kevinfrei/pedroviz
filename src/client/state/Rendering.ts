@@ -4,10 +4,12 @@ import { atom } from 'jotai';
 
 import { isError } from '@freik/typechk';
 
+import { chkErr } from '../../dataTypes';
 import {
   EvalCurveDetail,
   EvalSymbols,
   MovablePoint,
+  Point,
   ShallowCurve,
   ShallowEvalSymbols,
   ShallowPath,
@@ -20,7 +22,13 @@ import {
   notRef,
   ShallowEvaluateSymbols,
 } from '../Evaluation';
-import { lastSelectedCurveOrPathAtom, symbolTableAtom } from './SymbolTable';
+import {
+  activeTabAtom,
+  DataType,
+  lastSelectedCurveOrPathAtom,
+  selectedItemKeyFamily,
+  symbolTableAtom,
+} from './SymbolTable';
 
 export const evaluatedSymbolsAtom = atom<Promise<EvalSymbols>>(async (get) =>
   EvaluateSymbols(await get(symbolTableAtom)),
@@ -64,6 +72,7 @@ export const movablePointsAtom = atom<Promise<MovablePoint[]>>(async (get) => {
     .filter(notNull);
   return [...pathPoints, ...curvePoints, ...posePoints];
 });
+
 export type AnimationPath = {
   curves: EvalCurveDetail[];
 };
@@ -85,5 +94,36 @@ export const animationPathAtom = atom(
         curves: selectedPath.curves.map((ec) => ec.points),
       };
     }
+  },
+);
+
+let lastOne: Point | undefined = undefined;
+
+export const hoveredPointAtom = atom<Point | undefined>(undefined);
+
+// This is what gets drawn different on the canvas. This means it could
+// (should?) potentially be an inline control point for a path or curve.
+export const selectedPointAtom = atom(
+  async (get): Promise<Point | undefined> => {
+    const activeTab = get(activeTabAtom);
+    const hovered = get(hoveredPointAtom);
+    if (activeTab !== DataType.Poses) {
+      return hovered || lastOne;
+    }
+    const selectedPose = get(selectedItemKeyFamily(DataType.Poses));
+    if (!selectedPose) {
+      return hovered || lastOne;
+    }
+    const symbs = await get(evaluatedSymbolsAtom);
+    const pose = symbs.poses.get(selectedPose);
+    if (!pose || chkErr(pose)) {
+      return hovered || lastOne;
+    }
+    lastOne = {
+      x: pose.x,
+      y: pose.y,
+      h: pose.radians,
+    };
+    return lastOne;
   },
 );
