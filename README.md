@@ -109,9 +109,10 @@ FTC students...)
 **Task TODO list, in some sort of order:**
 
 - [ ] Add PedroViz API to get the available names of values, curves, etc...
-- [ ] Add highlighting for the selected pose, curve, and path
-- [ ] Rename all ref's to a something when you rename the something.
 - [ ] Add an Undo buffer
+- [ ] Warn if there are changes before a browser nav event.
+- [ ] Rename all ref's to a something when you rename the something.
+- [ ] Add highlighting for the selected curve and path
 - [ ] Prompt for code location, if it's not launched with one, or in a repo
 - [ ] Allow moving entire paths by grabbing them?
 - [ ] Confirm deletion of items that are in use
@@ -119,7 +120,9 @@ FTC students...)
       bacon-saving feature?
 - [ ] Highlight & display errors more obviously: display JSON issues so users
       can see if they should fix their JSON, or send their JSON to me.
-- [ ] Maybe createa a @Utility opmode to do some basic stuff with the file, too?
+- [ ] Add a pedro paranoia validator to the toolbox. There are a bunch of
+      potential issues worth diagnosing directly.
+- [ ] Maybe create a @Utility opmode to do some basic stuff with the file, too?
 - [ ] Get test coverage up to something tolerable (I've just been disabling PPv2
       failing tests, because I'm a bad engineer)
 - [ ] Get this stuff working on Safari. I've enabled dev mode, and it looks like
@@ -167,6 +170,7 @@ FTC students...)
       weekend explicitly so I can do this without trying to get Mouse/LearnBot
       back up and running)
 - [x] Improve notification of upload/save/deletion.
+- [x] Add highlighting for the selected pose
 
 ## Development
 

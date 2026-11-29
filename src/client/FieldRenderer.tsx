@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 
 import { tokens } from '@fluentui/react-components';
 import { DebouncedDelay } from '@freik/sync';
@@ -37,7 +37,9 @@ import { SetMovablePoint } from './PointUpdating';
 import {
   animationPathAtom,
   evaluatedSymbolsAtom,
+  hoveredPointAtom,
   movablePointsAtom,
+  selectedPointAtom,
   shallowSymbolsAtom,
 } from './state/Rendering';
 import {
@@ -94,11 +96,13 @@ export function FieldRenderer(): ReactElement {
   const headingStyle = useAtomValue(PathHeadingOptionsAtom);
   const headingCount = useAtomValue(PathHeadingCountAtom);
   const botStyle = useAtomValue(BotDrawStyleAtom);
+  const selectedPoint = useAtomValue(selectedPointAtom);
 
   const colors = useAtomValue(ColorsAtom);
 
   const [symbolTable, setSymbolTable] = useAtom(symbolTableAtom);
   const selectedPathOrCurveKey = useAtomValue(lastSelectedCurveOrPathAtom);
+  const setHoverPoint = useSetAtom(hoveredPointAtom);
 
   const evaluated = useAtomValue(evaluatedSymbolsAtom);
   const shallow = useAtomValue(shallowSymbolsAtom);
@@ -206,6 +210,24 @@ export function FieldRenderer(): ReactElement {
           colors[moving !== null ? 1 : 3]!,
         );
       }
+      if (selectedPoint) {
+        drawFocusedPose(
+          {
+            Points: {
+              ...pathStyle.Curves.ControlPoint,
+              Thickness: pathStyle.Curves.ControlPoint.Thickness * 3,
+              Size: pathStyle.Curves.ControlPoint.Size * 1.5,
+            },
+            Headings: {
+              ...pathStyle.Heading,
+              Thickness: pathStyle.Heading.Thickness * 3,
+              Length: pathStyle.Heading.Length * 1.5,
+            },
+          },
+          ctx,
+          selectedPoint,
+        );
+      }
       ctx.restore();
     },
     [
@@ -219,6 +241,7 @@ export function FieldRenderer(): ReactElement {
       colors,
       coordViz,
       pathStyle,
+      selectedPoint,
       showPathHeadings,
       movablePoints,
       theme,
@@ -270,6 +293,7 @@ export function FieldRenderer(): ReactElement {
       onPointerDown={(_e, _p) => {
         if (hovering !== null) {
           setMoving(hovering);
+          setHoverPoint(undefined);
         }
       }}
       onPointerMove={(e, p) => {
@@ -323,19 +347,21 @@ export function FieldRenderer(): ReactElement {
   );
 }
 
-function _drawFocusedPose(
+function drawFocusedPose(
   poseStyle: { Points: ControlPointStyle; Headings: HeadingStyle },
   ctx: CanvasRenderingContext2D,
   focusedPose: Point,
 ) {
-  ctx.strokeStyle = tokens.colorNeutralForeground1; // TODO: Update this
+  ctx.beginPath();
+  ctx.strokeStyle = tokens.colorNeutralForeground1Selected; // TODO: Update this
+  console.log('Drawing focused pose');
   drawPoint(ctx, focusedPose, poseStyle.Points);
   ctx.stroke();
   if (isDefined(focusedPose.h)) {
     drawHeadingLine(
       ctx,
       poseStyle.Headings,
-      tokens.colorNeutralForeground1,
+      tokens.colorNeutralForeground1Selected,
       focusedPose,
     );
   }
@@ -367,7 +393,6 @@ function drawCurveLine(
   }
 }
 
-// TODO: Draw the heading lines!
 function drawCurve(
   ctx: CanvasRenderingContext2D,
   curve: EvalCurveDetail,

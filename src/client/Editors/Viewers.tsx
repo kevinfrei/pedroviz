@@ -9,11 +9,11 @@ import { chkErr, chkRef, HeadingRef, PoseRef, ValRef } from '../../dataTypes';
 import { ResolvedHeading, ResolvedPose, ResolvedValue } from '../ResolvedTypes';
 import { hrIsPose, hrIsRef, hrIsVal } from './EditorTypes';
 
-type ResolvedPoseProps = { pose: ResolvedPose; displayHeading: boolean };
-export function ResolvedPose({
+type ResolvedPoseRefProps = { pose: ResolvedPose; displayHeading: boolean };
+export function ResolvedPoseRef({
   pose,
   displayHeading,
-}: ResolvedPoseProps): ReactElement {
+}: ResolvedPoseRefProps): ReactElement {
   if (chkErr(pose)) {
     return <>Not Found</>;
   }
