@@ -17,7 +17,12 @@ import {
   Toolbar,
   ToolbarButton,
 } from '@fluentui/react-components';
-import { AddRegular, SearchRegular } from '@fluentui/react-icons';
+import {
+  AddRegular,
+  ArrowRedoFilled,
+  ArrowUndoFilled,
+  SearchRegular,
+} from '@fluentui/react-icons';
 import { isUndefined } from '@freik/typechk';
 
 import {
@@ -37,6 +42,7 @@ import {
   DataTypeNames,
   selectedItemKeyFamily,
 } from '../state/SymbolTable';
+import { undoBufferAtom } from '../state/undo';
 import { useToast } from '../ui-tools/NotificationToast';
 
 function getSelection(sel: string | undefined): Set<string> {
@@ -62,6 +68,7 @@ function getItemCreator<T>(dataType: DataType): Maker<T> {
 }
 
 export function SearchToolbar(): ReactElement {
+  const undoBuffer = useAtomValue(undoBufferAtom);
   const activeTab = useAtomValue(activeTabAtom);
   const [search, setSearch] = useAtom(searchAtom);
   const setSelected = useSetAtom(selectedItemKeyFamily(activeTab));
@@ -113,6 +120,22 @@ export function SearchToolbar(): ReactElement {
         icon={<AddRegular />}
         appearance="primary">
         New {name}
+      </ToolbarButton>
+      &nbsp;
+      <ToolbarButton
+        disabled={undoBuffer.pos < 1}
+        icon={<ArrowUndoFilled />}
+        appearance="primary">
+        Undo
+      </ToolbarButton>
+      &nbsp;
+      <ToolbarButton
+        disabled={
+          undoBuffer.pos < 0 || undoBuffer.pos == undoBuffer.table.length - 1
+        }
+        icon={<ArrowRedoFilled />}
+        appearance="primary">
+        Redo
       </ToolbarButton>
     </Toolbar>
   );
