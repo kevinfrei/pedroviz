@@ -92,6 +92,7 @@ public class PedroViz {
     private static boolean loadPathFromJson(Context context) {
         InputStream adb = getAdbStream(context);
         InputStream asset = getAssetStream(context);
+        loaded = false;
         if (adb == null && asset == null) {
             status = "No pedropath.json file found";
             return false;
@@ -116,6 +117,7 @@ public class PedroViz {
             ),
             items.errors.stream().map(s -> sfmt("Error: %s", s.trim()))
         ).collect(Collectors.joining("\n"));
+        loaded = true;
         return true;
     }
 
@@ -127,7 +129,7 @@ public class PedroViz {
      * @return 'error' for error, 'asset' or 'adb' for success (indicating which file was read)
      */
     public static String LoadJSON(HardwareMap map) {
-        return loadPathFromJson(map.appContext) && loaded ? selected : "error";
+        return loadPathFromJson(map.appContext) ? selected : status;
     }
 
     /**
