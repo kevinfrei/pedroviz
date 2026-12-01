@@ -21,12 +21,13 @@ import {
   DeleteFilled,
   Dismiss24Regular,
   ToolboxFilled,
+  WrenchScrewdriverFilled,
 } from '@fluentui/react-icons';
 import { hasField, hasFieldOf, isNumber, isUndefined } from '@freik/typechk';
 
 import { Strings } from './Constants';
 import { TeamSelector } from './FileChoosing';
-import { CreatePedroVizJava, KillAdb } from './state/API';
+import { CreatePathExplorer, CreatePedroVizJava, KillAdb } from './state/API';
 import { SelectedTeamAtom, TeamsAtom } from './state/UserCode';
 import { useToast } from './ui-tools/NotificationToast';
 
@@ -82,6 +83,7 @@ export function Toolbox(): ReactElement {
           </DraggableDialogHandle>
           <DialogContent className="two-column">
             {teamSel}
+
             <Label htmlFor="removeUpload" style={{ fontWeight: 'bold' }}>
               {Strings.RemoveAdbFile}
             </Label>
@@ -92,6 +94,7 @@ export function Toolbox(): ReactElement {
               onClick={() => showRes(KillAdb(), Strings.KillSuccess)}>
               {Strings.delete_upload}
             </Button>
+
             <Label htmlFor="createJava" style={{ fontWeight: 'bold' }}>
               Create the PedroViz.java file
             </Label>
@@ -107,6 +110,23 @@ export function Toolbox(): ReactElement {
                 )
               }>
               {Strings.create_java}
+            </Button>
+
+            <Label htmlFor="createUtil" style={{ fontWeight: 'bold' }}>
+              Create the Path Explorer Utility OpMode
+            </Label>
+            <Button
+              disabled={isUndefined(team)}
+              id="createUtil"
+              appearance="primary"
+              icon={<WrenchScrewdriverFilled />}
+              onClick={() =>
+                showRes(
+                  CreatePathExplorer(team!),
+                  Strings.CreateUtilitySuccess(team!),
+                )
+              }>
+              {Strings.create_util}
             </Button>
           </DialogContent>
         </DialogBody>

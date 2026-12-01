@@ -108,9 +108,6 @@ FTC students...)
 
 **Task TODO list, in some sort of order:**
 
-- [x] Add PedroViz API to get the available names of values, curves, etc...
-  - [ ] Maybe create a @Utility opmode to do some basic stuff with the file,
-        too?
 - [ ] Add an Undo buffer
 - [ ] Warn if there are changes before a browser nav event.
 - [ ] Rename all ref's to the thing when you rename the thing.
@@ -172,6 +169,8 @@ FTC students...)
       back up and running)
 - [x] Improve notification of upload/save/deletion.
 - [x] Add highlighting for the selected pose
+- [x] Add PedroViz API to get the available names of values, curves, etc...
+- [x] Create a @Utility opmode to do some basic stuff with the file
 
 ## Development
 

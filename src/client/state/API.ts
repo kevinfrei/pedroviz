@@ -55,3 +55,7 @@ export async function KillAdb(): Promise<string> {
 export async function CreatePedroVizJava(team: Team): Promise<string> {
   return postApi(`install/${team}`);
 }
+
+export async function CreatePathExplorer(team: Team): Promise<string> {
+  return postApi(`utility/${team}`);
+}

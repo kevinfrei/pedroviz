@@ -13,7 +13,8 @@ export const Strings = {
   Reset: 'Reset',
   Toolbox: 'Toolbox',
   pedropaths_json_file_name: 'PedroPaths.json',
-  create_java: 'Create PedroViz.java',
+  create_java: 'Create Code',
+  create_util: 'Create Utility Code',
   RemoveAdbFile: 'Remove ADB-installed path file',
   // Editors stuff:
   Values: 'Values',
@@ -51,6 +52,8 @@ export const Strings = {
   Search: (item: string) => `Search ${item}`,
   CreateJavaSuccess: (team: Team) =>
     `Created the PedroViz.Java file for ${team}!`,
+  CreateUtilitySuccess: (team: Team) =>
+    `Created the PedroPathExploere.Java file for ${team}. You must change a line of code to use it!`,
 };
 
 export const EMPTY_SYMBOL_TABLE: SymbolTable = {

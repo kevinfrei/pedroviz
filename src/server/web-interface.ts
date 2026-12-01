@@ -20,6 +20,7 @@ import {
   GetTeamsWithPaths,
   LoadPathsForTeam,
 } from './path-interface';
+import pathExplorerSource from './PedroPathExplorer.java';
 import jsonLoaderSource from './PedroViz.java';
 import { GetRelativeRepoRoot, real_dirname } from './repo-discovery';
 import { isDirectory } from './utility-funcs';
@@ -113,8 +114,12 @@ export async function SavePaths(team: Team, json: object): Promise<Response> {
 
 async function mkdirIfNotThere(jsonPath: string) {
   const dir = path.dirname(jsonPath);
-  if (!(await isDirectory(dir))) {
-    fsp.mkdir(dir, { recursive: true });
+  for (let tries = 0; tries < 3; tries++) {
+    try {
+      if (!(await isDirectory(dir))) {
+        fsp.mkdir(dir, { recursive: true });
+      }
+    } catch {}
   }
 }
 
@@ -149,5 +154,16 @@ export async function InstallJsonLoader(team: Team): Promise<Response> {
   );
   await mkdirIfNotThere(fileLocation);
   await fsp.writeFile(fileLocation, jsonLoaderSource, { encoding: 'utf8' });
+  return Response.json({ result: 0 });
+}
+
+export async function InstallPathExplorer(team: Team): Promise<Response> {
+  const fileLocation = GetProjectFilePath(
+    await GetRelativeRepoRoot(),
+    team,
+    path.join('jsonloader', 'PedroPathExplorer.java'),
+  );
+  await mkdirIfNotThere(fileLocation);
+  await fsp.writeFile(fileLocation, pathExplorerSource, { encoding: 'utf8' });
   return Response.json({ result: 0 });
 }
