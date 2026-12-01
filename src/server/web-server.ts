@@ -15,6 +15,7 @@ import {
   GetValidTeams,
   HasFieldImage,
   InstallJsonLoader,
+  InstallPathExplorer,
   IsProd,
   KillAssetPathFile,
   LoadPaths,
@@ -47,6 +48,9 @@ app.put('/api/adb', async (c) => UploadPaths(await c.req.json<object>()));
 app.get('/api/trash', async () => KillAssetPathFile());
 app.get('/api/install/:team', async (c) =>
   InstallJsonLoader(c.req.param('team')),
+);
+app.get('/api/utility/:team', async (c) =>
+  InstallPathExplorer(c.req.param('team')),
 );
 app.get(
   '/',
