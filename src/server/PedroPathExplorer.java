@@ -133,7 +133,7 @@ public class PedroPathExplorer extends OpMode {
     Pose p = f.pose();
     // Okay, now let's display options
     log("CurPose", poseString(p));
-    if (f.isBusy()) {
+    if (f.following()) {
       // We're path-following: Just listen for an "abort" button on the game pad
       itemState = -1;
       log(status);
@@ -157,9 +157,9 @@ public class PedroPathExplorer extends OpMode {
     if (gamepad1.optionsWasPressed()) {
       f.setPose(new Pose(p.x(), p.y(), 0));
     }
-    log("==========================================");
-    log("=== DPad navigation (right->select, left->back) ===");
-    log("==========================================");
+    log("=====================================");
+    log("= DPad navigation (right->select, left->back) =");
+    log("=====================================");
     // itemState indicates that an item has been selected, so we're doing something
     // specific to that item
     if (itemState >= 0) {
