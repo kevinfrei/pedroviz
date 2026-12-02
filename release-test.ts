@@ -1,8 +1,21 @@
+import { $ } from 'bun';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { $ } from 'bun';
+import { isArrayOfString } from '@freik/typechk';
+
+const dump = false;
+
+function cout(...args: unknown[]) {
+  console.log(...args);
+}
+function cerr(...args: unknown[]) {
+  console.error(...args);
+}
+function dout(...args: unknown[]) {
+  if (dump) cout(...args);
+}
 
 const projectRoot = process.cwd();
 const pkgPath = path.join(projectRoot, 'package.json');
@@ -16,7 +29,7 @@ const tempDir = await fs.mkdtemp(
 );
 const testPort = 54321;
 const serverUrl = `http://127.0.0.1:${testPort}`;
-const checkUrl = serverUrl + '/'; //api/teams'';
+const checkUrl = serverUrl + '/api/teams';
 
 // Pass extra args after `--` if your CLI accepts a port flag, e.g.:
 // bun run release-test.ts -- --port 43127
@@ -51,11 +64,14 @@ async function waitForServer(
   );
 }
 
+let stderrPromise: null | Promise<string> = null;
+let stdoutPromise: null | Promise<string> = null;
+let killed = false;
 try {
-  console.log(`Building ${pkg.name}@${pkg.version} with Bun...`);
+  dout(`Building ${pkg.name}@${pkg.version} with Bun...`);
   await $`bun run prod:bundle`.cwd(projectRoot);
 
-  console.log('Packing local tgz with bun pm pack...');
+  dout('Packing local tgz with bun pm pack...');
   const packOutput = (
     await $`bun pm pack --destination ${tempDir}`.cwd(projectRoot).text()
   ).trim();
@@ -64,28 +80,30 @@ try {
   tarballPath = path.isAbsolute(candidate)
     ? candidate
     : path.join(projectRoot, candidate);
-  console.log(lines);
-  console.log(`   Packed: ${tarballPath}`);
+  dout(lines);
+  dout(`   Packed: ${tarballPath}`);
 
-  console.log('Inspecting tarball contents...');
+  dout('Inspecting tarball contents...');
   const tarList = await $`tar -ztvf ${tarballPath}`.text();
   if (!tarList.includes('dist/')) {
     throw new Error(
       "Tarball does not include 'dist/'. Check 'files' in package.json or .npmignore.",
     );
   }
-  console.log("   Verified 'dist/' is present in tarball.");
+  dout("   Verified 'dist/' is present in tarball.");
 
-  console.log(`Installing tarball into isolated temp dir (${tempDir})...`);
+  dout(`Installing tarball into isolated temp dir (${tempDir})...`);
   await $`bun init -y`.cwd(tempDir).quiet();
   await $`bun add ${tarballPath}`.cwd(tempDir);
 
   const binName = 'pedroviz'; // match the key in your package.json "bin" field
   const binPath = path.join(tempDir, 'node_modules', '.bin', binName);
 
-  console.log(`   Starting server via ${binPath} on port ${testPort}...`);
+  dout(`   Starting server via ${binPath} on port ${testPort}...`);
+  process.chdir('src/server/__tests__/teamcode-repo');
+  const testDir = process.cwd();
   serverProc = Bun.spawn([binPath, ...extraArgs], {
-    cwd: tempDir,
+    cwd: testDir,
     env: {
       ...process.env,
       PORT: String(testPort),
@@ -102,47 +120,80 @@ try {
     throw new Error('Invalid serverProc output types');
   }
 
-  const stdoutPromise = new Response(serverProc.stdout).text();
-  const stderrPromise = new Response(serverProc.stderr).text();
+  stdoutPromise = new Response(serverProc.stdout).text();
+  stderrPromise = new Response(serverProc.stderr).text();
 
-  const res = await waitForServer(checkUrl);
-  console.log(`   GET ${checkUrl} -> ${res.status}`);
-  // console.log(res);
-
-  if (!res.ok) {
-    console.log(await res.blob());
-    throw new Error(
-      `Expected 2xx response from ${checkUrl}, got ${res.status}`,
-    );
-  }
-
-  // Optional: also verify static assets / index route
-  const rootRes = await fetch(serverUrl);
-  console.log(`   GET ${serverUrl}/ -> ${rootRes.status}`);
+  // Just verify the index.html route
+  const rootRes = await waitForServer(serverUrl);
+  dout(`   GET ${serverUrl}/ -> ${rootRes.status}`);
+  // clog(res);
   if (!rootRes.ok) {
     throw new Error(`Expected 2xx response from /, got ${rootRes.status}`);
   }
+  dout(
+    'Headers:\n',
+    [...rootRes.headers.entries()].map(([k, v]) => `${k}:${v}`).join('\n'),
+  );
 
+  // Now check something fancier
+  const checkRes = await fetch(checkUrl);
+  dout(`   GET ${checkUrl} -> ${checkRes.status}`);
+
+  if (!checkRes.ok) {
+    dout(await checkRes.blob());
+    throw new Error(
+      `Expected 2xx response from ${checkUrl}, got ${checkRes.status}`,
+    );
+  }
+  dout(
+    'Headers:\n',
+    [...checkRes.headers.entries()].map(([k, v]) => `${k}:${v}`).join('\n'),
+  );
+  if (checkRes.headers.get('content-type') !== 'application/json') {
+    cerr(`Invalid header for ${checkUrl}`);
+    throw new Error(`Unexpected ${checkUrl} content type`);
+  }
+  const res = await checkRes.json();
+  if (!isArrayOfString(res)) {
+    cerr('wrong type for res:', res);
+    throw new Error(`Wrong type for ${checkUrl} result`);
+  }
+  if (res.length !== 1 || res[0] !== 'TeamCode') {
+    cerr('wrong value for res:', res);
+    throw new Error(`Wrong value for ${checkUrl} result:${res}`);
+  }
   // Stop the server cleanly now that checks passed
   serverProc.kill('SIGTERM');
   await Promise.race([serverProc.exited, Bun.sleep(3_000)]);
   if (serverProc.exitCode === null) {
     serverProc.kill('SIGKILL');
   }
-
+  killed = true;
   const [stdout, stderr] = await Promise.all([stdoutPromise, stderrPromise]);
   if (stderr.includes('Requested file not found:')) {
     throw new Error(`Unexpected static asset / API miss logged:\n${stderr}`);
   }
   if (stdout.trim()) {
-    console.log(`   Server stdout:\n${stdout.trim()}`);
+    dout(`   Server stdout:\n${stdout.trim()}`);
   }
-
-  console.log('   Release smoke test passed!');
+  if (stderr.trim()) {
+    dout(`   Server stdout:\n${stderr.trim()}`);
+  }
+  cout('Release smoke test passed!');
 } finally {
-  console.log('Cleaning up process, temp directory, and tarball...');
+  cout('Cleaning up process, temp directory, and tarball...');
   if (serverProc && serverProc.exitCode === null) {
     serverProc.kill('SIGKILL');
+  }
+  if (!killed) {
+    if (stderrPromise) {
+      cerr('Server stderr:');
+      cerr(await stderrPromise);
+    }
+    if (stdoutPromise) {
+      dout('Server stdout:');
+      dout(await stdoutPromise);
+    }
   }
   await fs.rm(tempDir, { recursive: true, force: true });
   if (tarballPath) {

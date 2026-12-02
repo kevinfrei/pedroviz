@@ -52,6 +52,9 @@ app.get('/api/install/:team', async (c) =>
 app.get('/api/utility/:team', async (c) =>
   InstallPathExplorer(c.req.param('team')),
 );
+app.get('/api/*', (c) =>
+  c.json({ error: 'API endpoint not found', path: c.req.path }, 404),
+);
 app.get(
   '/',
   serveStatic({
