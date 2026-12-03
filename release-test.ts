@@ -1,8 +1,8 @@
+import { $ } from 'bun';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { $ } from 'bun';
 import { isArrayOfString } from '@freik/typechk';
 
 const dump = false;
@@ -86,7 +86,7 @@ try {
 
   dout('Inspecting tarball contents...');
   const tarList = await $`tar -ztvf ${tarballPath}`.text();
-  if (!tarList.includes('dist/')) {
+  if (!tarList.includes('dist/') && !tarList.includes('dist\\')) {
     throw new Error(
       "Tarball does not include 'dist/'. Check 'files' in package.json or .npmignore.",
     );
@@ -101,7 +101,9 @@ try {
   const binPath = path.join(tempDir, 'node_modules', '.bin', binName);
 
   dout(`   Starting server via ${binPath} on port ${testPort}...`);
-  process.chdir('src/server/__tests__/teamcode-repo');
+  process.chdir(
+    path.join(projectRoot, 'src', 'server', '__tests__', 'teamcode-repo'),
+  );
   const testDir = process.cwd();
   serverProc = Bun.spawn([binPath, ...extraArgs], {
     cwd: testDir,
@@ -127,7 +129,6 @@ try {
   // Just verify the index.html route
   const rootRes = await waitForServer(serverUrl);
   dout(`   GET ${serverUrl}/ -> ${rootRes.status}`);
-  // clog(res);
   if (!rootRes.ok) {
     throw new Error(`Expected 2xx response from /, got ${rootRes.status}`);
   }
@@ -208,9 +209,9 @@ if (success) {
   cout('✅✅✅                              ✅✅✅');
   cout('✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅');
 } else {
-  cout('🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑');
-  cout('🛑🛑🛑                              🛑🛑🛑');
-  cout('🛑🛑🛑  Release smoke test failed!  🛑🛑🛑');
-  cout('🛑🛑🛑                              🛑🛑🛑');
-  cout('🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑');
+  cerr('🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑');
+  cerr('🛑🛑🛑                              🛑🛑🛑');
+  cerr('🛑🛑🛑  Release smoke test failed!  🛑🛑🛑');
+  cerr('🛑🛑🛑                              🛑🛑🛑');
+  cerr('🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑');
 }
