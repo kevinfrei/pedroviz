@@ -1,8 +1,8 @@
-import { $ } from 'bun';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { $ } from 'bun';
 import { isArrayOfString } from '@freik/typechk';
 
 const dump = false;
@@ -67,6 +67,7 @@ async function waitForServer(
 let stderrPromise: null | Promise<string> = null;
 let stdoutPromise: null | Promise<string> = null;
 let killed = false;
+let success = false;
 try {
   dout(`Building ${pkg.name}@${pkg.version} with Bun...`);
   await $`bun run prod:bundle`.cwd(projectRoot);
@@ -177,11 +178,11 @@ try {
     dout(`   Server stdout:\n${stdout.trim()}`);
   }
   if (stderr.trim()) {
-    dout(`   Server stdout:\n${stderr.trim()}`);
+    dout(`   Server stderr:\n${stderr.trim()}`);
   }
-  cout('Release smoke test passed!');
+  success = true;
 } finally {
-  cout('Cleaning up process, temp directory, and tarball...');
+  cout('Cleaning up process, temp directory, and tarball: Please wait...');
   if (serverProc && serverProc.exitCode === null) {
     serverProc.kill('SIGKILL');
   }
@@ -199,4 +200,17 @@ try {
   if (tarballPath) {
     await fs.rm(tarballPath, { force: true });
   }
+}
+if (success) {
+  cout('✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅');
+  cout('✅✅✅                              ✅✅✅');
+  cout('✅✅✅  Release smoke test passed!  ✅✅✅');
+  cout('✅✅✅                              ✅✅✅');
+  cout('✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅');
+} else {
+  cout('🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑');
+  cout('🛑🛑🛑                              🛑🛑🛑');
+  cout('🛑🛑🛑  Release smoke test failed!  🛑🛑🛑');
+  cout('🛑🛑🛑                              🛑🛑🛑');
+  cout('🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑🛑');
 }
