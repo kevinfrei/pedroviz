@@ -42,7 +42,9 @@ export function IsProd(): boolean {
     }
   } catch {}
   return (
-    process.env.NODE_ENV === 'production' || real_dirname.endsWith('/dist')
+    process.env.NODE_ENV === 'production' ||
+    real_dirname.endsWith('/dist') ||
+    real_dirname.endsWith('\\dist')
   );
 }
 
