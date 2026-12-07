@@ -1,16 +1,34 @@
 import { isDefined, isUndefined } from '@freik/typechk';
 
 import {
+  chkConstInterp,
+  chkFacePtInterp,
+  chkLinearInterp,
+  chkPieceWiseInterp,
   chkRef,
   Curve,
   CurveRef,
+  HeadingRef,
+  Interpolator,
+  InterpRef,
+  mkConstInterp,
   mkCurve,
+  mkFacingInterp as mkFacePtInterp,
+  mkHeading,
+  mkLinearInterp,
   mkRef,
   Path,
+  Pose,
+  PoseRef,
+  RefOr,
   SymbolTable,
 } from '../../dataTypes';
 import { NewMapRename } from '../../helpers';
 import { DataType } from '../state/SymbolTable';
+
+function isNonRefPair<T>(cr: [string, RefOr<T>]): cr is [string, T] {
+  return !chkRef(cr[1]);
+}
 
 function RenamePath(
   oldName: string,
@@ -80,13 +98,11 @@ function RenameInterpolation(
     return undefined;
   }
   // Rename any interpolations in curves
-  const isCurvePair = (cr: [string, CurveRef]): cr is [string, Curve] =>
-    !chkRef(cr[1]);
   const curves: Map<string, CurveRef> = new Map(symbolTable.curves);
   let curvesChanged = false;
   for (const [name, curve] of symbolTable.curves
     .entries()
-    .filter(isCurvePair)) {
+    .filter(isNonRefPair)) {
     if (chkRef(curve.interpolation) && curve.interpolation.ref === oldName) {
       curves.set(name, mkCurve(mkRef(newName), ...curve.points));
       curvesChanged = true;
@@ -111,7 +127,7 @@ function RenameInterpolation(
   } else if (pathsChanged) {
     return { ...symbolTable, interpolations, paths };
   }
-  // curvesChanged
+  // else assert(curvesChanged)
   return { ...symbolTable, interpolations, curves };
 }
 
@@ -121,9 +137,60 @@ function RenamePose(
   symbolTable: SymbolTable,
 ): SymbolTable | undefined {
   const poses = NewMapRename(symbolTable.poses, oldName, newName);
-  if (isDefined(poses)) {
-    return { ...symbolTable, poses };
+  if (isUndefined(poses)) {
+    return undefined;
   }
+  // Check for poserefs in Interlopations
+  let interpsChanged = false;
+  const interpolations = new Map(symbolTable.interpolations);
+  for (const [name, interp] of symbolTable.interpolations) {
+    const renamedInterp = RenameInterpPoseRefs(interp, oldName, newName);
+    if (renamedInterp) {
+      interpolations.set(name, renamedInterp);
+      interpsChanged = true;
+    }
+  }
+  // Now check for poserefs in curves
+  let curvesChanged = false;
+  const curves = new Map(symbolTable.curves);
+  for (const [name, curve] of symbolTable.curves) {
+    const renamedCurve = RenameCurvePoseRefs(curve, oldName, newName);
+    if (renamedCurve) {
+      curves.set(name, renamedCurve);
+      curvesChanged = true;
+    }
+  }
+  // And finally, handle poserefs in curves inlined in paths
+  let pathsChanges = false;
+  const paths = new Map(symbolTable.paths);
+  for (const [name, path] of symbolTable.paths) {
+    const newCurves: CurveRef[] = [];
+    let changed = false;
+    for (const curve of path.curves) {
+      const renamedCurve = RenameCurvePoseRefs(curve, oldName, newName);
+      if (renamedCurve) {
+        newCurves.push(renamedCurve);
+        changed = true;
+      } else {
+        newCurves.push(curve);
+      }
+    }
+    if (changed) {
+      paths.set(name, { ...path, curves: newCurves });
+      pathsChanges = true;
+    }
+  }
+  let result: SymbolTable = { ...symbolTable, poses };
+  if (interpsChanged) {
+    result = { ...result, interpolations };
+  }
+  if (curvesChanged) {
+    result = { ...result, curves };
+  }
+  if (pathsChanges) {
+    result = { ...result, paths };
+  }
+  return result;
 }
 
 function RenameValue(
@@ -132,9 +199,279 @@ function RenameValue(
   symbolTable: SymbolTable,
 ): SymbolTable | undefined {
   const values = NewMapRename(symbolTable.values, oldName, newName);
-  if (isDefined(values)) {
-    return { ...symbolTable, values };
+  if (isUndefined(values)) {
+    return undefined;
   }
+  // Check for valrefs in Poses
+  let posesChanged = false;
+  const poses = new Map(symbolTable.poses);
+  for (const [name, pose] of symbolTable.poses) {
+    let renamedPose = RenamePoseValRefs(pose, oldName, newName);
+    if (isDefined(renamedPose)) {
+      poses.set(name, renamedPose);
+      posesChanged = true;
+    }
+  }
+  // Check for valrefs in Interpolations
+  let interpsChanged = false;
+  const interpolations = new Map(symbolTable.interpolations);
+  for (const [name, interp] of symbolTable.interpolations) {
+    const renamedInterp = RenameInterpValRefs(interp, oldName, newName);
+    if (renamedInterp) {
+      interpolations.set(name, renamedInterp);
+      interpsChanged = true;
+    }
+  }
+  // On to Curves:
+  let curvesChanged = false;
+  const curves = new Map(symbolTable.curves);
+  for (const [name, curve] of symbolTable.curves) {
+    const renamedCurve = RenameCurveValRefs(curve, oldName, newName);
+    if (renamedCurve) {
+      curves.set(name, renamedCurve);
+      curvesChanged = true;
+    }
+  }
+  // And finally, Paths:
+  let pathsChanged = false;
+  const paths = new Map(symbolTable.paths);
+  for (const [name, path] of symbolTable.paths) {
+    const renamedPath = RenamePathValRefs(path, oldName, newName);
+    if (renamedPath) {
+      paths.set(name, renamedPath);
+      pathsChanged = true;
+    }
+  }
+  let result: SymbolTable = { ...symbolTable, values };
+  if (posesChanged) {
+    result = { ...result, poses };
+  }
+  if (interpsChanged) {
+    result = { ...result, interpolations };
+  }
+  if (curvesChanged) {
+    result = { ...result, curves };
+  }
+  if (pathsChanged) {
+    result = { ...result, paths };
+  }
+  return result;
+}
+
+function RenameHeadingValRefs(
+  heading: HeadingRef,
+  oldName: string,
+  newName: string,
+): HeadingRef | undefined {
+  if (
+    !chkRef(heading) &&
+    chkRef(heading.angle) &&
+    heading.angle.ref === oldName
+  ) {
+    return mkHeading(mkRef(newName), heading.inRadians);
+  }
+}
+
+function RenamePoseValRefs(
+  pose: PoseRef,
+  oldName: string,
+  newName: string,
+): Pose | undefined {
+  if (chkRef(pose)) {
+    return undefined;
+  }
+  let changed = false;
+  const newPose: Pose = { ...pose };
+  if (chkRef(pose.X) && pose.X.ref === oldName) {
+    newPose.X = mkRef(newName);
+    changed = true;
+  }
+  if (chkRef(pose.Y) && pose.Y.ref === oldName) {
+    newPose.Y = mkRef(newName);
+    changed = true;
+  }
+  if (isDefined(pose.heading) && !chkRef(pose.heading)) {
+    const heading = RenameHeadingValRefs(pose.heading, oldName, newName);
+    newPose.heading = heading;
+    changed = true;
+  }
+  return changed ? newPose : undefined;
+}
+
+function RenameInterpValRefs(
+  interp: InterpRef,
+  oldName: string,
+  newName: string,
+): Interpolator | undefined {
+  if (chkRef(interp)) {
+    return undefined;
+  }
+  if (chkConstInterp(interp)) {
+    const heading = RenameHeadingValRefs(interp.heading, oldName, newName);
+    if (heading) {
+      return mkConstInterp(heading);
+    }
+  } else if (chkLinearInterp(interp)) {
+    const start = RenameHeadingValRefs(interp.start, oldName, newName);
+    const end = RenameHeadingValRefs(interp.end, oldName, newName);
+    if (start || end) {
+      return mkLinearInterp(
+        start || interp.start,
+        end || interp.end,
+        interp.longWay,
+      );
+    }
+    return undefined;
+  } else if (chkFacePtInterp(interp)) {
+    const point = RenamePoseValRefs(interp.point, oldName, newName);
+    if (point) {
+      return mkFacePtInterp(point);
+    }
+  } else if (chkPieceWiseInterp(interp)) {
+    let changed = false;
+    const pieces = [...interp.pieces];
+    interp.pieces.forEach((p, i) => {
+      const updated = RenameInterpValRefs(p.interpolator, oldName, newName);
+      if (updated) {
+        changed = true;
+        pieces[i] = { ...p, interpolator: updated };
+      }
+    });
+    return changed ? { ...interp, pieces } : undefined;
+  }
+  return undefined;
+}
+
+function RenameCurveValRefs(
+  curve: CurveRef,
+  oldName: string,
+  newName: string,
+): Curve | undefined {
+  if (chkRef(curve)) {
+    return undefined;
+  }
+  let changed = false;
+  const points = [...curve.points];
+  curve.points.forEach((p, i) => {
+    const updated = RenamePoseValRefs(p, oldName, newName);
+    if (updated) {
+      changed = true;
+      points[i] = updated;
+    }
+  });
+  const interp = RenameInterpValRefs(curve.interpolation, oldName, newName);
+  if (interp) {
+    changed = true;
+  }
+  return changed
+    ? { ...curve, points, interpolation: interp || curve.interpolation }
+    : undefined;
+}
+
+function RenamePathValRefs(
+  path: Path,
+  oldName: string,
+  newName: string,
+): Path | undefined {
+  let curvesChanged = false;
+  const curves: CurveRef[] = [];
+  path.curves.forEach((c) => {
+    const updated = RenameCurveValRefs(c, oldName, newName);
+    if (updated) {
+      curvesChanged = true;
+      curves.push(updated);
+    } else {
+      curves.push(c);
+    }
+  });
+  const globalInterpolator = path.globalInterpolator
+    ? RenameInterpValRefs(path.globalInterpolator, oldName, newName)
+    : undefined;
+  if (!curvesChanged && isUndefined(globalInterpolator)) {
+    return undefined;
+  }
+  let result = { ...path };
+  if (globalInterpolator) {
+    result.globalInterpolator = globalInterpolator;
+  }
+  if (curvesChanged) {
+    result.curves = curves;
+  }
+  return result;
+}
+
+function RenameInterpPoseRefs(
+  interp: InterpRef,
+  oldName: string,
+  newName: string,
+): Interpolator | undefined {
+  if (chkRef(interp)) {
+    return undefined;
+  }
+  if (
+    chkConstInterp(interp) &&
+    chkRef(interp.heading) &&
+    interp.heading.ref === oldName
+  ) {
+    return mkConstInterp(mkRef(newName));
+  } else if (chkLinearInterp(interp)) {
+    // Check the two angles to see if either need renamed
+    const chStart = chkRef(interp.start) && interp.start.ref === oldName;
+    const chEnd = chkRef(interp.end) && interp.end.ref === oldName;
+    if (!chStart && !chEnd) {
+      return undefined;
+    }
+    const start = chStart ? mkRef(newName) : interp.start;
+    const end = chEnd ? mkRef(newName) : interp.end;
+    return mkLinearInterp(start, end, interp.longWay);
+  } else if (
+    chkFacePtInterp(interp) &&
+    chkRef(interp.point) &&
+    interp.point.ref === oldName
+  ) {
+    return mkFacePtInterp(mkRef(newName));
+  } else if (chkPieceWiseInterp(interp)) {
+    // Check each piece for a reference to the pose
+    const pieces = [...interp.pieces];
+    let changed = false;
+    interp.pieces.forEach((p, i) => {
+      const updated = RenameInterpPoseRefs(p.interpolator, oldName, newName);
+      if (updated) {
+        changed = true;
+        return (pieces[i] = { ...p, interpolator: updated });
+      }
+      return false;
+    });
+    return changed ? { ...interp, pieces } : undefined;
+  }
+  return undefined;
+}
+
+function RenameCurvePoseRefs(
+  curve: CurveRef,
+  oldName: string,
+  newName: string,
+): Curve | undefined {
+  if (chkRef(curve)) {
+    return undefined;
+  }
+  let changed = false;
+  const points = [...curve.points];
+  curve.points.forEach((p, i) => {
+    if (chkRef(p)) {
+      if (p.ref === oldName) {
+        points[i] = mkRef(newName);
+        changed = true;
+      }
+    }
+  });
+  const interp = RenameInterpPoseRefs(curve.interpolation, oldName, newName);
+  if (interp) {
+    changed = true;
+  }
+  return changed
+    ? { ...curve, points, interpolation: interp || curve.interpolation }
+    : undefined;
 }
 
 // Walk the whole tree updating refs to the renamed item

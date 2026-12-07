@@ -82,7 +82,7 @@ export function ItemEditor({
     if (updated) {
       setSymbolTable(updated);
       setToast(`Deleted ${typeName} "${keyToDelete}"`);
-      // TODO: Reset selected item to null
+      setSelected(undefined);
     } else {
       setToast(`Failed to delete ${typeName} "${keyToDelete}"`, 'error');
     }
