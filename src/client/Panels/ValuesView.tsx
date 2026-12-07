@@ -23,11 +23,7 @@ export function ValueEditor(): ReactElement {
     : values.get(activeKey);
 
   return (
-    <ItemEditor
-      type={DataType.Values}
-      name={activeKey || ''}
-      items={values}
-      setItems={setValues}>
+    <ItemEditor type={DataType.Values} name={activeKey || ''}>
       <ValRefEditor
         topLevel
         label={Strings.ValueDefinition}

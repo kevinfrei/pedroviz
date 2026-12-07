@@ -29,11 +29,7 @@ export function InterpolatorEditor(): ReactElement {
     : interpolations.get(activeKey);
 
   return (
-    <ItemEditor
-      name={activeKey || ''}
-      type={DataType.Interpolations}
-      items={interpolations}
-      setItems={setInterpolations}>
+    <ItemEditor name={activeKey || ''} type={DataType.Interpolations}>
       <InterpRefEditor
         topLevel
         label={Strings.InterpDef}

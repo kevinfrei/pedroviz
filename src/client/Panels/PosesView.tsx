@@ -21,11 +21,7 @@ export function PoseEditor(): ReactElement {
   const activeKey = useAtomValue(selectedItemKeyFamily(DataType.Poses));
   const activePose = isUndefined(activeKey) ? undefined : poses.get(activeKey);
   return (
-    <ItemEditor
-      type={DataType.Poses}
-      name={activeKey || ''}
-      items={poses}
-      setItems={setPoses}>
+    <ItemEditor type={DataType.Poses} name={activeKey || ''}>
       <PoseRefEditor
         topLevel
         label={Strings.PoseDef}

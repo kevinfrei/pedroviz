@@ -25,11 +25,7 @@ export function CurveEditor(): ReactElement {
     : curves.get(activeKey);
 
   return (
-    <ItemEditor
-      name={activeKey || ''}
-      type={DataType.Curves}
-      items={curves}
-      setItems={setCurves}>
+    <ItemEditor name={activeKey || ''} type={DataType.Curves}>
       <CurveRefEditor
         topLevel
         label={Strings.CurveDef}
