@@ -48,15 +48,9 @@ function RenameCurve(
   symbolTable: SymbolTable,
 ): SymbolTable | undefined {
   // Curves require attention to other curves, and all paths for possible references
-  const curves = NewMapRename(symbolTable.curves, oldName, newName);
+  const curves = RefRename(symbolTable.curves, oldName, newName);
   if (isUndefined(curves)) {
     return undefined;
-  }
-  // Get all the curve refs in the curves list
-  for (const cr of curves) {
-    if (chkRef(cr) && cr.ref === oldName) {
-      cr.ref = newName;
-    }
   }
   // Now find any curve refs in the paths:
   let paths: Map<string, Path> | undefined = undefined;
@@ -89,7 +83,7 @@ function RenameInterpolation(
   newName: string,
   symbolTable: SymbolTable,
 ): SymbolTable | undefined {
-  const interpolations = NewMapRename(
+  const interpolations = RefRename(
     symbolTable.interpolations,
     oldName,
     newName,
@@ -120,15 +114,14 @@ function RenameInterpolation(
       pathsChanged = true;
     }
   }
-  if (!curvesChanged && !pathsChanged) {
-    return { ...symbolTable, interpolations };
-  } else if (curvesChanged && pathsChanged) {
-    return { ...symbolTable, interpolations, curves, paths };
-  } else if (pathsChanged) {
-    return { ...symbolTable, interpolations, paths };
+  const res = { ...symbolTable, interpolations };
+  if (curvesChanged) {
+    res.curves = curves;
   }
-  // else assert(curvesChanged)
-  return { ...symbolTable, interpolations, curves };
+  if (pathsChanged) {
+    res.paths = paths;
+  }
+  return res;
 }
 
 function RenamePose(
@@ -136,7 +129,7 @@ function RenamePose(
   newName: string,
   symbolTable: SymbolTable,
 ): SymbolTable | undefined {
-  const poses = NewMapRename(symbolTable.poses, oldName, newName);
+  const poses = RefRename(symbolTable.poses, oldName, newName);
   if (isUndefined(poses)) {
     return undefined;
   }
@@ -198,7 +191,7 @@ function RenameValue(
   newName: string,
   symbolTable: SymbolTable,
 ): SymbolTable | undefined {
-  const values = NewMapRename(symbolTable.values, oldName, newName);
+  const values = RefRename(symbolTable.values, oldName, newName);
   if (isUndefined(values)) {
     return undefined;
   }
@@ -206,7 +199,7 @@ function RenameValue(
   let posesChanged = false;
   const poses = new Map(symbolTable.poses);
   for (const [name, pose] of symbolTable.poses) {
-    let renamedPose = RenamePoseValRefs(pose, oldName, newName);
+    const renamedPose = RenamePoseValRefs(pose, oldName, newName);
     if (isDefined(renamedPose)) {
       poses.set(name, renamedPose);
       posesChanged = true;
@@ -256,6 +249,24 @@ function RenameValue(
     result = { ...result, paths };
   }
   return result;
+}
+
+function RefRename<T>(
+  map: Map<string, RefOr<T>>,
+  oldName: string,
+  newName: string,
+): Map<string, RefOr<T>> | undefined {
+  const items = NewMapRename(map, oldName, newName);
+  if (isUndefined(items)) {
+    return undefined;
+  }
+  return new Map<string, RefOr<T>>(
+    items
+      .entries()
+      .map(([k, v]) =>
+        chkRef(v) && v.ref === oldName ? [k, mkRef(newName)] : [k, v],
+      ),
+  );
 }
 
 function RenameHeadingValRefs(
@@ -390,7 +401,7 @@ function RenamePathValRefs(
   if (!curvesChanged && isUndefined(globalInterpolator)) {
     return undefined;
   }
-  let result = { ...path };
+  const result = { ...path };
   if (globalInterpolator) {
     result.globalInterpolator = globalInterpolator;
   }
