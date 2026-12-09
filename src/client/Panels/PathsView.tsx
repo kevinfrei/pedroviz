@@ -27,11 +27,7 @@ export function PathEditor(): ReactElement {
   const activePath = isUndefined(activeKey) ? undefined : paths.get(activeKey);
 
   return (
-    <ItemEditor
-      name={activeKey || ''}
-      type={DataType.Paths}
-      items={paths}
-      setItems={setPaths}>
+    <ItemEditor name={activeKey || ''} type={DataType.Paths}>
       <TitleWrapper title={Strings.PathDef}>
         <Button
           appearance="primary"

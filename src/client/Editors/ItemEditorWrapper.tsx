@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { ReactElement, ReactNode, useId } from 'react';
-import { useSetAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 
 import {
   Input,
@@ -15,13 +15,15 @@ import {
 } from '@fluentui/react-components';
 import { DeleteRegular, DismissRegular } from '@fluentui/react-icons';
 
-import { NewMapDelete, NewMapRename } from '../../helpers';
 import {
   DataType,
   DataTypeNames,
   selectedItemKeyFamily,
+  symbolTableAtom,
 } from '../state/SymbolTable';
 import { useToast } from '../ui-tools/NotificationToast';
+import { HandleDelete } from './Deleting';
+import { HandleRename } from './Renaming';
 
 const useStyles = makeStyles({
   stack: {
@@ -41,23 +43,20 @@ const useStyles = makeStyles({
   },
 });
 
-export type ItemEditorProps<T> = {
+export type ItemEditorProps = {
   name: string;
-  items: Map<string, T>;
-  setItems: (newItems: Map<string, T>) => void;
   children: ReactNode;
   type: DataType;
 };
 
-export function ItemEditor<T>({
+export function ItemEditor({
   name,
-  items,
-  setItems,
   children,
   type,
-}: ItemEditorProps<T>): ReactElement {
+}: ItemEditorProps): ReactElement {
   const id = useId();
   const editorStyle = useStyles();
+  const [symbolTable, setSymbolTable] = useAtom(symbolTableAtom);
   const setSelected = useSetAtom(selectedItemKeyFamily(type));
   const setToast = useToast();
 
@@ -65,21 +64,25 @@ export function ItemEditor<T>({
   const close = () => setSelected(undefined);
 
   const handleRename = (oldKey: string, newKey: string) => {
-    const newMap = NewMapRename(items, oldKey, newKey);
-    if (newMap) {
-      setItems(newMap);
-      setSelected(newKey);
+    const updated = HandleRename(type, oldKey, newKey, symbolTable);
+    if (updated) {
+      setSymbolTable(updated);
       setToast(`Renamed ${typeName} "${oldKey}" to "${newKey}"`);
+      setSelected(newKey);
+    } else {
+      setToast(
+        `Failed to rename ${typeName} "${oldKey}" to "${newKey}"`,
+        'error',
+      );
     }
   };
 
   const handleDelete = (keyToDelete: string) => {
-    const newMap = NewMapDelete(items, keyToDelete);
-    if (newMap) {
-      setItems(newMap);
-      const remaining = Array.from(newMap.keys());
-      setSelected(remaining[0]);
+    const updated = HandleDelete(type, keyToDelete, symbolTable);
+    if (updated) {
+      setSymbolTable(updated);
       setToast(`Deleted ${typeName} "${keyToDelete}"`);
+      setSelected(undefined);
     } else {
       setToast(`Failed to delete ${typeName} "${keyToDelete}"`, 'error');
     }

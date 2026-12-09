@@ -28,8 +28,8 @@ import {
   mkLinearInterp,
   mkNewHeading,
   mkNewPose,
-  mkPiece,
-  mkPiecewise,
+  mkPiecewiseInterp,
+  mkPWInterpPiece,
   mkRef,
   mkTangentInterp,
   mkValue,
@@ -122,7 +122,9 @@ export function InterpRefEditor(
         onChange(mkTangentInterp());
         break;
       case 'PieceWise':
-        onChange(mkPiecewise(mkPiece(mkValue(1.0), mkTangentInterp())));
+        onChange(
+          mkPiecewiseInterp(mkPWInterpPiece(mkValue(1.0), mkTangentInterp())),
+        );
         break;
       case 'None':
         // Type system annoyance...
@@ -208,7 +210,10 @@ function PieceWiseInterpEditor({
         onClick={() => {
           const pieces = item?.pieces || [];
           onChange(
-            mkPiecewise(...pieces, mkPiece(mkValue(1.0), mkTangentInterp())),
+            mkPiecewiseInterp(
+              ...pieces,
+              mkPWInterpPiece(mkValue(1.0), mkTangentInterp()),
+            ),
           );
         }}>
         Add Piece
@@ -231,7 +236,9 @@ function PieceWiseInterpEditor({
                 disabled={item.pieces.length === 1}
                 onClick={() => {
                   onChange(
-                    mkPiecewise(...item.pieces.filter((_, i) => i !== idx)),
+                    mkPiecewiseInterp(
+                      ...item.pieces.filter((_, i) => i !== idx),
+                    ),
                   );
                 }}
               />
@@ -243,8 +250,8 @@ function PieceWiseInterpEditor({
               item={piece.until}
               onChange={(until) => {
                 const newPieces = [...item.pieces];
-                newPieces[idx] = mkPiece(until, piece.interpolator);
-                onChange(mkPiecewise(...newPieces));
+                newPieces[idx] = mkPWInterpPiece(until, piece.interpolator);
+                onChange(mkPiecewiseInterp(...newPieces));
               }}
             />
 
@@ -254,8 +261,8 @@ function PieceWiseInterpEditor({
               name={name}
               onChange={(interpolator: InterpRef) => {
                 const newPieces = [...item.pieces];
-                newPieces[idx] = mkPiece(piece.until, interpolator);
-                onChange(mkPiecewise(...newPieces));
+                newPieces[idx] = mkPWInterpPiece(piece.until, interpolator);
+                onChange(mkPiecewiseInterp(...newPieces));
               }}
             />
           </>
