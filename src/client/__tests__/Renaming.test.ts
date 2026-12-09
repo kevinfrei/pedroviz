@@ -39,14 +39,24 @@ beforeAll(() => {
   st.interpolations.set('i3a', mkFacingInterp(mkRef('p1')));
   st.interpolations.set('i3b', mkFacingInterp(mkPose(mkRef('v1'), mkValue(0))));
   st.interpolations.set('i4', mkConstInterp(mkHeading(mkRef('v1'), false)));
+  st.interpolations.set('i4a', mkConstInterp(mkRef('p1')));
   st.interpolations.set(
     'i5',
     mkLinearInterp(mkHeading(mkRef('v1')), mkHeading(mkValue(0))),
   );
+  st.interpolations.set('i5a', mkLinearInterp(mkRef('p1'), mkRef('p2')));
   st.interpolations.set(
-    'ip',
+    'ip1',
     mkPiecewiseInterp(
       mkPWInterpPiece(mkValue(0.1), mkRef('i1')),
+      mkPWInterpPiece(mkRef('v5'), mkRef('i1')),
+      mkPWInterpPiece(mkValue(1.0), mkRef('i2')),
+    ),
+  );
+  st.interpolations.set(
+    'ip2',
+    mkPiecewiseInterp(
+      mkPWInterpPiece(mkValue(0.1), mkConstInterp(mkRef('p1'))),
       mkPWInterpPiece(mkRef('v5'), mkRef('i1')),
       mkPWInterpPiece(mkValue(1.0), mkRef('i2')),
     ),
@@ -65,6 +75,14 @@ beforeAll(() => {
     'c3',
     mkCurve(
       mkLinearInterp(mkRef('p3'), mkHeading(mkValue(0))),
+      mkRef('p2'),
+      mkRef('p1'),
+    ),
+  );
+  st.curves.set(
+    'c3a',
+    mkCurve(
+      mkLinearInterp(mkRef('p1'), mkHeading(mkValue(0))),
       mkRef('p2'),
       mkRef('p1'),
     ),
@@ -90,6 +108,14 @@ beforeAll(() => {
     'path2',
     mkPathInterp(
       mkLinearInterp(mkRef('p3'), mkHeading(mkRef('v1'))),
+      mkRef('c1'),
+      mkCurve(mkRef('i1'), mkRef('p1'), mkPose(mkRef('v1'), mkRef('v1'))),
+    ),
+  );
+  st.paths.set(
+    'path3',
+    mkPathInterp(
+      mkRef('i1'),
       mkRef('c1'),
       mkCurve(mkRef('i1'), mkRef('p1'), mkPose(mkRef('v1'), mkRef('v1'))),
     ),
@@ -163,5 +189,10 @@ describe('Rename items in SymbolTable', () => {
     const updated = HandleRename(DataType.Paths, 'path1', 'newPath', st);
     expect(updated?.paths.has('path1')).toBe(false);
     expect(updated?.paths.has('newPath')).toBe(true);
+  });
+
+  test('No renaming', () => {
+    const updated = HandleRename(DataType.JSON, 'notValue', 'newValue', st);
+    expect(updated).toBeUndefined();
   });
 });
