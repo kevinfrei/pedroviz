@@ -190,7 +190,7 @@ export function mkValue(val: number): Value {
 }
 
 export function mkNewVal(center: number = 71, range: number = 70): Value {
-  return mkValue(RandomRange(center, range));
+  return mkValue(Math.round(RandomRange(center * 2, range * 2)) / 2);
 }
 
 export function mkHeading(
@@ -201,7 +201,7 @@ export function mkHeading(
 }
 
 export function mkNewHeading(): HeadingVal {
-  return mkHeading(mkValue(Math.round(RandomRange(0, 72)) * 5));
+  return mkHeading(mkValue(Math.round(RandomRange(0, 12)) * 15));
 }
 
 export function mkPose(X: ValRef, Y: ValRef, heading?: HeadingRef): Pose {

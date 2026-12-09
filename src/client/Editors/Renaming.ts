@@ -26,8 +26,32 @@ import {
 import { NewMapRename } from '../../helpers';
 import { DataType } from '../state/SymbolTable';
 
+// This is code to handle symbol-table-wide renaming of items, which
+// includes updating all references to them in other items.
+// While it's a PITA, the alternative is making the studends do it
+// manaully, which will be a PITA for every single user.
+// This this file should have 100% coverage in the tests.
+
 function isNonRefPair<T>(cr: [string, RefOr<T>]): cr is [string, T] {
   return !chkRef(cr[1]);
+}
+
+function RefRename<T>(
+  map: Map<string, RefOr<T>>,
+  oldName: string,
+  newName: string,
+): Map<string, RefOr<T>> | undefined {
+  const items = NewMapRename(map, oldName, newName);
+  if (isUndefined(items)) {
+    return undefined;
+  }
+  return new Map<string, RefOr<T>>(
+    items
+      .entries()
+      .map(([k, v]) =>
+        chkRef(v) && v.ref === oldName ? [k, mkRef(newName)] : [k, v],
+      ),
+  );
 }
 
 function RenamePath(
@@ -251,22 +275,12 @@ function RenameValue(
   return result;
 }
 
-function RefRename<T>(
-  map: Map<string, RefOr<T>>,
-  oldName: string,
-  newName: string,
-): Map<string, RefOr<T>> | undefined {
-  const items = NewMapRename(map, oldName, newName);
-  if (isUndefined(items)) {
-    return undefined;
+function RenameValRef(val: ValRef, oldName: string, newName: string): boolean {
+  if (chkRef(val) && val.ref === oldName) {
+    val.ref = newName;
+    return true;
   }
-  return new Map<string, RefOr<T>>(
-    items
-      .entries()
-      .map(([k, v]) =>
-        chkRef(v) && v.ref === oldName ? [k, mkRef(newName)] : [k, v],
-      ),
-  );
+  return false;
 }
 
 function RenameHeadingValRefs(
@@ -276,14 +290,6 @@ function RenameHeadingValRefs(
 ): boolean {
   if (!chkRef(heading)) {
     return RenameValRef(heading.angle, oldName, newName);
-  }
-  return false;
-}
-
-function RenameValRef(val: ValRef, oldName: string, newName: string): boolean {
-  if (chkRef(val) && val.ref === oldName) {
-    val.ref = newName;
-    return true;
   }
   return false;
 }
