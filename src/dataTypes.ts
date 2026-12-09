@@ -237,10 +237,13 @@ export function mkConstInterp(heading: HeadingRef): ConstInterp {
 export function mkFacingInterp(point: PoseRef): FacePtInterp {
   return { point };
 }
-export function mkPiece(until: ValRef, interpolator: InterpRef): InterpPiece {
+export function mkPWInterpPiece(
+  until: ValRef,
+  interpolator: InterpRef,
+): InterpPiece {
   return { until, interpolator };
 }
-export function mkPiecewise(...pieces: InterpPiece[]): PieceWiseInterp {
+export function mkPiecewiseInterp(...pieces: InterpPiece[]): PieceWiseInterp {
   return { pieces };
 }
 

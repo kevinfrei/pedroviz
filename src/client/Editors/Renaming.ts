@@ -14,7 +14,6 @@ import {
   mkConstInterp,
   mkCurve,
   mkFacingInterp as mkFacePtInterp,
-  mkHeading,
   mkLinearInterp,
   mkRef,
   Path,
@@ -22,6 +21,7 @@ import {
   PoseRef,
   RefOr,
   SymbolTable,
+  ValRef,
 } from '../../dataTypes';
 import { NewMapRename } from '../../helpers';
 import { DataType } from '../state/SymbolTable';
@@ -273,14 +273,19 @@ function RenameHeadingValRefs(
   heading: HeadingRef,
   oldName: string,
   newName: string,
-): HeadingRef | undefined {
-  if (
-    !chkRef(heading) &&
-    chkRef(heading.angle) &&
-    heading.angle.ref === oldName
-  ) {
-    return mkHeading(mkRef(newName), heading.inRadians);
+): boolean {
+  if (!chkRef(heading)) {
+    return RenameValRef(heading.angle, oldName, newName);
   }
+  return false;
+}
+
+function RenameValRef(val: ValRef, oldName: string, newName: string): boolean {
+  if (chkRef(val) && val.ref === oldName) {
+    val.ref = newName;
+    return true;
+  }
+  return false;
 }
 
 function RenamePoseValRefs(
@@ -293,18 +298,11 @@ function RenamePoseValRefs(
   }
   let changed = false;
   const newPose: Pose = { ...pose };
-  if (chkRef(pose.X) && pose.X.ref === oldName) {
-    newPose.X = mkRef(newName);
-    changed = true;
-  }
-  if (chkRef(pose.Y) && pose.Y.ref === oldName) {
-    newPose.Y = mkRef(newName);
-    changed = true;
-  }
-  if (isDefined(pose.heading) && !chkRef(pose.heading)) {
-    const heading = RenameHeadingValRefs(pose.heading, oldName, newName);
-    newPose.heading = heading;
-    changed = true;
+  changed = RenameValRef(pose.X, oldName, newName);
+  changed = RenameValRef(pose.Y, oldName, newName) || changed;
+  if (isDefined(newPose.heading)) {
+    changed =
+      RenameHeadingValRefs(newPose.heading, oldName, newName) || changed;
   }
   return changed ? newPose : undefined;
 }
@@ -318,19 +316,16 @@ function RenameInterpValRefs(
     return undefined;
   }
   if (chkConstInterp(interp)) {
-    const heading = RenameHeadingValRefs(interp.heading, oldName, newName);
-    if (heading) {
-      return mkConstInterp(heading);
+    const newInterp = { ...interp };
+    if (RenameHeadingValRefs(newInterp.heading, oldName, newName)) {
+      return newInterp;
     }
   } else if (chkLinearInterp(interp)) {
-    const start = RenameHeadingValRefs(interp.start, oldName, newName);
-    const end = RenameHeadingValRefs(interp.end, oldName, newName);
-    if (start || end) {
-      return mkLinearInterp(
-        start || interp.start,
-        end || interp.end,
-        interp.longWay,
-      );
+    const newInterp = { ...interp };
+    let changed = RenameHeadingValRefs(newInterp.start, oldName, newName);
+    changed = RenameHeadingValRefs(newInterp.end, oldName, newName) || changed;
+    if (changed) {
+      return newInterp;
     }
     return undefined;
   } else if (chkFacePtInterp(interp)) {
@@ -341,14 +336,14 @@ function RenameInterpValRefs(
   } else if (chkPieceWiseInterp(interp)) {
     let changed = false;
     const pieces = [...interp.pieces];
-    interp.pieces.forEach((p, i) => {
+    pieces.forEach((p) => {
       const updated = RenameInterpValRefs(p.interpolator, oldName, newName);
-      if (updated) {
-        changed = true;
-        pieces[i] = { ...p, interpolator: updated };
-      }
+      changed =
+        RenameValRef(p.until, oldName, newName) ||
+        updated !== undefined ||
+        changed;
     });
-    return changed ? { ...interp, pieces } : undefined;
+    return changed ? { pieces } : undefined;
   }
   return undefined;
 }

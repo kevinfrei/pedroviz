@@ -2,12 +2,14 @@
 
 /// <reference lib="dom" />
 
-import { describe, test } from 'bun:test';
-
-import { act, waitFor } from '@testing-library/react';
+import { describe, expect, test } from 'bun:test';
 
 import '@testing-library/jest-dom';
 
+import { act, waitFor } from '@testing-library/react';
+
+import { Team } from '../../ipcTypes';
+import { Strings } from '../Constants';
 import { getStore } from '../state/Storage';
 
 import './jest-dom-types-fix.test';
@@ -155,6 +157,17 @@ describe('Simplest UI validation', () => {
     await act(async () => {
       //   expect(await store.get(PathForSelectedTeamAtom)).toBeUndefined();
     });
+  });
+  test('Some strings', () => {
+    expect(Strings.CreateJavaSuccess('team1' as Team)).toBe(
+      'Created the PedroViz.Java file for team1!',
+    );
+    expect(Strings.CreateUtilitySuccess('team2' as Team)).toBe(
+      'Created the PedroPathExploere.Java file for team2. You must change a line of code to use it!',
+    );
+    expect(Strings.NotFound('wackadoo')).toBe('No wackadoo found.');
+    expect(Strings.Search('foobar')).toBe('Search foobar');
+    expect(Strings.Pluralize('bilbo')).toBe('bilbos');
   });
 });
 

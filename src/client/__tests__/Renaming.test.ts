@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 
 import {
+  chkRef,
   mkConstInterp,
   mkCurve,
   mkFacingInterp,
@@ -8,7 +9,9 @@ import {
   mkLinearInterp,
   mkPath,
   mkPathInterp,
+  mkPiecewiseInterp,
   mkPose,
+  mkPWInterpPiece,
   mkRef,
   mkTangentInterp,
   mkValue,
@@ -23,6 +26,7 @@ const st: SymbolTable = { ...EMPTY_SYMBOL_TABLE };
 beforeAll(() => {
   st.values.set('v1', mkValue(1));
   st.values.set('vv', mkRef('v1'));
+  st.values.set('v5', mkValue(0.5));
   st.poses.set('p1', mkPose(mkValue(0), mkRef('v1')));
   st.poses.set('p2', mkPose(mkRef('v1'), mkRef('v1'), mkHeading(mkValue(0))));
   st.poses.set(
@@ -32,11 +36,20 @@ beforeAll(() => {
   st.poses.set('p4', mkRef('p1'));
   st.interpolations.set('i1', mkRef('i2'));
   st.interpolations.set('i2', mkTangentInterp(true));
-  st.interpolations.set('i3', mkFacingInterp(mkRef('p1')));
+  st.interpolations.set('i3a', mkFacingInterp(mkRef('p1')));
+  st.interpolations.set('i3b', mkFacingInterp(mkPose(mkRef('v1'), mkValue(0))));
   st.interpolations.set('i4', mkConstInterp(mkHeading(mkRef('v1'), false)));
   st.interpolations.set(
     'i5',
     mkLinearInterp(mkHeading(mkRef('v1')), mkHeading(mkValue(0))),
+  );
+  st.interpolations.set(
+    'ip',
+    mkPiecewiseInterp(
+      mkPWInterpPiece(mkValue(0.1), mkRef('i1')),
+      mkPWInterpPiece(mkRef('v5'), mkRef('i1')),
+      mkPWInterpPiece(mkValue(1.0), mkRef('i2')),
+    ),
   );
   st.curves.set('c1', mkRef('c2'));
   st.curves.set(
@@ -48,11 +61,35 @@ beforeAll(() => {
       mkPose(mkRef('v1'), mkRef('v1')),
     ),
   );
+  st.curves.set(
+    'c3',
+    mkCurve(
+      mkLinearInterp(mkRef('p3'), mkHeading(mkValue(0))),
+      mkRef('p2'),
+      mkRef('p1'),
+    ),
+  );
+  st.curves.set(
+    'c4',
+    mkCurve(
+      mkLinearInterp(mkRef('p3'), mkHeading(mkRef('v1'))),
+      mkRef('p2'),
+      mkRef('p1'),
+    ),
+  );
   st.paths.set('path1', mkPath(mkRef('c1')));
   st.paths.set(
     'path2',
     mkPathInterp(
       mkRef('i2'),
+      mkRef('c1'),
+      mkCurve(mkRef('i1'), mkRef('p1'), mkPose(mkRef('v1'), mkRef('v1'))),
+    ),
+  );
+  st.paths.set(
+    'path2',
+    mkPathInterp(
+      mkLinearInterp(mkRef('p3'), mkHeading(mkRef('v1'))),
       mkRef('c1'),
       mkCurve(mkRef('i1'), mkRef('p1'), mkPose(mkRef('v1'), mkRef('v1'))),
     ),
@@ -97,6 +134,13 @@ describe('Rename items in SymbolTable', () => {
     );
     expect(updated?.interpolations.has('i1')).toBe(false);
     expect(updated?.interpolations.has('newInterp')).toBe(true);
+    const c2 = updated?.curves.get('c2');
+    expect(c2).toBeDefined();
+    if (c2 && !chkRef(c2)) {
+      expect(c2.interpolation).toEqual(mkRef('newInterp'));
+    } else {
+      expect('INVALID CURVE').toBe('bad bad bad');
+    }
     const not = HandleRename(DataType.Interpolations, 'notAnInterp', 'foo', st);
     expect(not).toBeUndefined();
     const up2 = HandleRename(DataType.Interpolations, 'i2', 'newInterp', st);
