@@ -110,7 +110,6 @@ FTC students...)
 
 - [ ] Add an Undo buffer
 - [ ] Warn if there are changes before a browser nav event.
-- [ ] Rename all ref's to the thing when you rename the thing.
 - [ ] Add highlighting for the selected curve and path
   - [ ] Allow moving entire paths by grabbing them?
 - [ ] Prompt for code location, if it's not launched with one, or in a repo
@@ -121,8 +120,8 @@ FTC students...)
       can see if they should fix their JSON, or send their JSON to me.
 - [ ] Add a pedro paranoia validator to the toolbox. There are a bunch of
       potential issues worth diagnosing directly.
-- [ ] Get test coverage up to something tolerable (I've just been disabling PPv2
-      failing tests, because I'm a bad engineer)
+- [ ] There's always room for more test coverage, particularly on the client/UI
+      side.
 - [ ] Get this stuff working on Safari. I've enabled dev mode, and it looks like
       something with the ResizeObserver for the Canvas isn't working. Works fine
       on Firefox, Chrome, and Brave on Mac, Linux, and Windows (and Edge works,
@@ -171,6 +170,7 @@ FTC students...)
 - [x] Add highlighting for the selected pose
 - [x] Add PedroViz API to get the available names of values, curves, etc...
 - [x] Create a @Utility opmode to do some basic stuff with the file
+- [x] Rename all ref's to the thing when you rename the thing.
 
 ## Development
 
