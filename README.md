@@ -92,10 +92,11 @@ code, anyway.
 
 - Reading and editing values, poses, curves, and paths appears to work (though a
   little clunky in places).
-- It's currently at near visualization parity with
+- It's currently at close to visualization parity with
   [PP Visualizer](https://visualizer.pedropathing.com)
-- There are bugs in a few places, and the bot-side translation stuff is
-  completely untested.
+- There are bugs in a few places, but I've been able to use it both from a
+  'typical' usage manner, plus there's a `@Utility` opmode that lets you explore
+  the values, poses, curves, and paths that this app can produce.
 
 ## Hey, Kevin, this doesn't work!
 
@@ -127,6 +128,8 @@ FTC students...)
       on Firefox, Chrome, and Brave on Mac, Linux, and Windows (and Edge works,
       too).
 - [ ] Enable "warning" lines: warn if the robot crosses a line on a path?
+- [ ] I kinda hate this, but maybe migrate it all to Java, since you already
+      have to have a JDK installed and working to use PedroPathing...
 
 **Task List - done list:**
 
